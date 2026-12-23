@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UI-3 Studio — Interaction Pattern Recipes</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --surface: #ffffff; --text: #1a1d21; --muted: #5b6470;
+    --border: #dde1e7; --accent: #2456c8; --accent-text: #ffffff;
+    --chip: #eef1f6; --good: #157347; --warn: #9a6a00; --bad: #b3261e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171b; --surface: #1d2127; --text: #eceff3; --muted: #9aa4b1;
+      --border: #31373f; --accent: #6f9bf5; --accent-text: #0d1526;
+      --chip: #272d36; --good: #4cc38a; --warn: #e2b93d; --bad: #ff8a80;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+         background: var(--bg); color: var(--text); line-height: 1.45; }
+  header { padding: 20px 24px 8px; }
+  header h1 { margin: 0; font-size: 22px; }
+  header p { margin: 4px 0 0; color: var(--muted); max-width: 70ch; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px;
+         padding: 16px 24px 32px; align-items: start; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .panel { background: var(--surface); border: 1px solid var(--border);
+           border-radius: 12px; padding: 16px; }
+  .panel h2 { margin: 0 0 12px; font-size: 16px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  input[type="search"], select, textarea {
+    font: inherit; color: var(--text); background: var(--surface);
+    border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+  input[type="search"] { flex: 1 1 200px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+  .card { border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+          display: flex; flex-direction: column; gap: 6px; }
+  .card h3 { margin: 0; font-size: 15px; }
+  .card p { margin: 0; color: var(--muted); font-size: 13px; flex: 1; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chip { background: var(--chip); border-radius: 999px; padding: 1px 8px; font-size: 12px; }
+  .card footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  label.pick { font-size: 13px; display: flex; gap: 6px; align-items: center; cursor: pointer; }
+  button { font: inherit; cursor: pointer; border-radius: 8px; padding: 8px 12px;
+           border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  button:disabled { opacity: 0.5; cursor: default; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .row label { font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  pre { background: var(--chip); border-radius: 8px; padding: 12px; overflow: auto;
+        font-size: 12px; max-height: 420px; white-space: pre-wrap; }
+  .score-line { font-size: 13px; margin: 2px 0; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .good { color: var(--good); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+  dialog { border: 1px solid var(--border); border-radius: 12px; background: var(--surface);
+           color: var(--text); max-width: 640px; width: calc(100% - 32px); }
+  dialog h3 { margin-top: 0; }
+  dialog ul { margin: 4px 0 12px; padding-left: 20px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>UI-3 Studio</h1>
+  <p>Interaction-pattern recipes: when to use each pattern, what it is made of,
+     how it moves, and how it stays accessible. Pick patterns, score them
+     against your brief, and export a DESIGN.md to hand to a designer or agent.</p>
+</header>
+<main>
+  <section class="panel" aria-label="Pattern catalogue">
+    <h2>Catalogue <span class="muted" id="count"></span></h2>
+    <div class="controls">
+      <input type="search" id="search" placeholder="Search patterns, e.g. delete, loading, keyboard" aria-label="Search patterns">
+      <select id="category" aria-label="Category"><option value="">All categories</option></select>
+      <select id="platform" aria-label="Platform"><option value="">All platforms</option></select>
+    </div>
+    <div class="grid" id="grid"></div>
+    <p class="muted" id="empty" hidden>No patterns match. Clear the search or filters.</p>
+  </section>
+
+  <aside class="panel" aria-label="Brief and export">
+    <h2>Your brief</h2>
+    <div class="row">
+      <label>Platform
+        <select id="brief-platform">
+          <option value="mobile">Mobile</option>
+          <option value="web" selected>Web</option>
+          <option value="desktop">Desktop</option>
+        </select>
+      </label>
+      <label>Frequency
+        <select id="brief-frequency">
+          <option value="rare">Rare</option>
+          <option value="occasional">Occasional</option>
+          <option value="daily" selected>Daily</option>
+          <option value="constant">Constant</option>
+        </select>
+      </label>
+      <label>Risk
+        <select id="brief-risk">
+          <option value="low" selected>Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+        </select>
+      </label>
+    </div>
+    <div class="row">
+      <button id="rank" type="button">Rank catalogue</button>
+      <button id="design" type="button" class="primary" disabled>Generate DESIGN.md</button>
+      <button id="tokens" type="button">CSS tokens</button>
+    </div>
+    <p class="muted" id="selected-note">No patterns selected yet. Tick “Include” on cards.</p>
+    <div id="output" aria-live="polite"></div>
+  </aside>
+</main>
+
+<dialog id="detail"></dialog>
+
+<script>
+'use strict';
+const selected = new Set();
+const $ = (id) => document.getElementById(id);
+
+function brief() {
+  return {
+    platform: $('brief-platform').value,
+    frequency: $('brief-frequency').value,
+    risk: $('brief-risk').value,
+  };
+}
+
+function escapeHtml(text) {
+  return text.replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[c]));
+}
+
+async function loadMeta() {
+  const meta = await (await fetch('/api/meta')).json();
+  for (const c of meta.categories) $('category').insertAdjacentHTML('beforeend', `<option>${c}</option>`);
+  for (const p of meta.platforms) $('platform').insertAdjacentHTML('beforeend', `<option>${p}</option>`);
+}
+
+async function loadPatterns() {
+  const params = new URLSearchParams({
+    search: $('search').value, category: $('category').value, platform: $('platform').value,
+  });
+  const { count, patterns } = await (await fetch(`/api/patterns?${params}`)).json();
+  $('count').textContent = `(${count})`;
+  $('empty').hidden = count !== 0;
+  $('grid').innerHTML = patterns.map((p) => `
+    <article class="card">
+      <h3>${escapeHtml(p.name)}</h3>
+      <div class="chips"><span class="chip">${p.category}</span>${p.platforms.map((x) => `<span class="chip">${x}</span>`).join('')}</div>
+      <p>${escapeHtml(p.summary)}</p>
+      <footer>
+        <label class="pick"><input type="checkbox" data-pick="${p.id}" ${selected.has(p.id) ? 'checked' : ''}> Include</label>
+        <button type="button" data-show="${p.id}">Recipe</button>
+      </footer>
+    </article>`).join('');
+  updateSelectedNote();
+}
+
+function updateSelectedNote() {
+  $('design').disabled = selected.size === 0;
+  $('selected-note').textContent = selected.size
+    ? `Selected: ${[...selected].join(', ')}`
+    : 'No patterns selected yet. Tick “Include” on cards.';
+}
+
+async function showDetail(id) {
+  const p = await (await fetch(`/api/patterns/${id}`)).json();
+  const section = (title, items) => `<h4>${title}</h4><ul>${items.map((i) => `<li>${escapeHtml(i)}</li>`).join('')}</ul>`;
+  $('detail').innerHTML = `
+    <h3>${escapeHtml(p.name)}</h3>
+    <p>${escapeHtml(p.summary)}</p>
+    ${section('When to use', p.whenToUse)}
+    ${section('When not to use', p.whenNot)}
+    ${section('Anatomy', p.anatomy)}
+    ${section('States', p.states)}
+    <h4>Motion</h4>
+    <p>Enter ${p.motion.enterMs}ms, exit ${p.motion.exitMs}ms, easing <code>${escapeHtml(p.motion.easing)}</code>.<br>
+    Reduced motion: ${escapeHtml(p.motion.reducedMotion)}</p>
+    ${section('Accessibility', p.accessibility)}
+    ${section('Do', p.do)}
+    ${section("Don't", p.dont)}
+    <form method="dialog"><button>Close</button></form>`;
+  $('detail').showModal();
+}
+
+function download(name, text, type) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement('a');
+  a.href = url; a.download = name; a.click();
+  URL.revokeObjectURL(url);
+}
+
+$('grid').addEventListener('change', (event) => {
+  const id = event.target.dataset.pick;
+  if (!id) return;
+  if (event.target.checked) selected.add(id); else selected.delete(id);
+  updateSelectedNote();
+});
+$('grid').addEventListener('click', (event) => {
+  if (event.target.dataset.show) showDetail(event.target.dataset.show);
+});
+for (const id of ['search', 'category', 'platform']) $(id).addEventListener('input', loadPatterns);
+
+$('rank').addEventListener('click', async () => {
+  const res = await fetch('/api/score', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ brief: brief(), limit: 10 }),
+  });
+  const { results } = await res.json();
+  $('output').innerHTML = '<h3>Best fits for this brief</h3>' + results.map((r, i) => {
+    const cls = r.score >= 80 ? 'good' : r.score >= 60 ? 'warn' : 'bad';
+    return `<p class="score-line">${i + 1}. <strong>${escapeHtml(r.name)}</strong>
+      <span class="${cls}">${r.score}/100 — ${r.verdict}</span></p>`;
+  }).join('');
+});
+
+$('design').addEventListener('click', async () => {
+  const res = await fetch('/api/design', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ids: [...selected], brief: brief() }),
+  });
+  const { markdown, error } = await res.json();
+  if (error) { $('output').innerHTML = `<p class="bad">${escapeHtml(error)}</p>`; return; }
+  $('output').innerHTML = '<h3>DESIGN.md</h3><pre></pre><button type="button" id="dl">Download DESIGN.md</button>';
+  $('output').querySelector('pre').textContent = markdown;
+  $('dl').addEventListener('click', () => download('DESIGN.md', markdown, 'text/markdown'));
+});
+
+$('tokens').addEventListener('click', async () => {
+  const ids = [...selected].join(',');
+  const css = await (await fetch(`/api/tokens${ids ? `?ids=${ids}` : ''}`)).text();
+  $('output').innerHTML = '<h3>CSS motion tokens</h3><pre></pre><button type="button" id="dl">Download tokens.css</button>';
+  $('output').querySelector('pre').textContent = css;
+  $('dl').addEventListener('click', () => download('tokens.css', css, 'text/css'));
+});
+
+loadMeta().then(loadPatterns);
+</script>
+</body>
+</html>
