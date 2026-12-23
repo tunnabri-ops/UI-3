@@ -1,0 +1,1 @@
+{"brief":{"frequency":"constant","platform":"mobile","risk":"high"},"comment":"Example brief: a mobile inbox used constantly, where deleting the wrong message matters. Try: ui3 rank --platform mobile --frequency constant --risk high","patterns":["swipe-to-delete","undo-toast","pull-to-refresh","skeleton-loading"]}
